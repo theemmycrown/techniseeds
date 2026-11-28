@@ -8,7 +8,7 @@ import { buildSeed } from './seed';
 import { can, type AuditEntry, type Db, type Expense, type Item, type Movement, type Permission, type User } from './types';
 import { fmtNaira } from './format';
 
-const KEY = 'tecniseeds:db:v1';
+const KEY = 'tecniseeds:db:v3';
 let db: Db = load();
 const listeners = new Set<() => void>();
 

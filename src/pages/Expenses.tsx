@@ -1,12 +1,13 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Ban, Download, Pencil, Plus, Search } from 'lucide-react';
+import { Ban, Download, Pencil, Plus, Search, X } from 'lucide-react';
 import { addCategory, createExpense, updateExpense, voidExpense, useDb, type ExpenseInput } from '../lib/store';
 import { useUser } from '../lib/auth';
 import { can, PAYMENT_METHODS, type Expense, type PaymentMethod } from '../lib/types';
 import { currentMonth, fmtDate, fmtMonth, monthRange, today } from '../lib/dates';
 import { downloadCsv, fmtNaira, fmtNairaExact } from '../lib/format';
-import { Badge, Button, Card, Empty, ErrorText, Field, Input, Modal, PageHeader, Select, Textarea, td, th, useAction } from '../components/ui';
+import { Badge, Button, Checkbox, Empty, ErrorText, Field, IconButton, Input, Modal, PageHeader, Panel, Select, Textarea, table, td, th, tr, useAction, useToast } from '../components/ui';
+import { MonthPicker } from './Dashboard';
 
 const blank = (): ExpenseInput => ({ date: today(), amount: 0, category: '', description: '', payee: '', paymentMethod: 'Bank transfer', reference: '' });
 
@@ -40,7 +41,8 @@ export default function Expenses() {
       .filter((e) => !needle || `${e.description} ${e.payee} ${e.reference}`.toLowerCase().includes(needle))
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
   }, [db.expenses, month, category, q, showVoid]);
-  const total = rows.filter((e) => e.status === 'active').reduce((s, e) => s + e.amount, 0);
+  const active = rows.filter((e) => e.status === 'active');
+  const total = active.reduce((s, e) => s + e.amount, 0);
 
   const exportCsv = () =>
     downloadCsv(`tecniseeds-expenses-${month}${category ? '-' + category.replace(/\W+/g, '-').toLowerCase() : ''}.csv`, [
@@ -48,96 +50,142 @@ export default function Expenses() {
       ...rows.map((e) => [e.date, e.category, e.description, e.payee, e.paymentMethod, e.reference, e.amount, e.status === 'void' ? `Void: ${e.voidReason}` : 'Active', names.get(e.createdBy) ?? '']),
     ]);
 
+  const filtered = !!(category || q || month === 'all');
+
   return (
     <>
       <PageHeader
         title="Expenses"
-        subtitle={`${month === 'all' ? 'All time' : fmtMonth(month)}${category ? ` · ${category}` : ''}`}
+        description="Every payment the company makes, with what it was for and who was paid"
         actions={
           <>
-            <Button variant="secondary" onClick={exportCsv} disabled={!rows.length}><Download className="h-4 w-4" />Export CSV</Button>
-            {canWrite && <Button onClick={() => setEditing('new')}><Plus className="h-4 w-4" />Record expense</Button>}
+            <Button variant="secondary" onClick={exportCsv} disabled={!rows.length}>
+              <Download />
+              Export
+            </Button>
+            {canWrite && (
+              <Button onClick={() => setEditing('new')}>
+                <Plus />
+                Record expense
+              </Button>
+            )}
           </>
         }
       />
 
-      <Card className="mb-4 p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Month">
-            <div className="flex gap-2">
-              <Input type="month" value={month === 'all' ? '' : month} onChange={(e) => setParam('month', e.target.value || 'all')} />
-              <Button variant={month === 'all' ? 'primary' : 'secondary'} onClick={() => setParam('month', month === 'all' ? currentMonth() : 'all')}>All</Button>
-            </div>
-          </Field>
-          <Field label="Category">
-            <Select value={category} onChange={(e) => setParam('category', e.target.value)}>
-              <option value="">All categories</option>
-              {db.categories.map((c) => <option key={c}>{c}</option>)}
-            </Select>
-          </Field>
-          <Field label="Search">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
-              <Input className="pl-9" placeholder="Description, payee, reference" value={q} onChange={(e) => setQ(e.target.value)} />
-            </div>
-          </Field>
-          <div className="flex items-end">
-            <label className="flex items-center gap-2 pb-2 text-sm text-stone-600">
-              <input type="checkbox" checked={showVoid} onChange={(e) => setShowVoid(e.target.checked)} className="h-4 w-4 accent-brand-600" />
-              Show voided expenses
-            </label>
-          </div>
+      <div className="no-print mb-4 flex flex-wrap items-center gap-2">
+        {month === 'all' ? (
+          <Button variant="secondary" onClick={() => setParam('month', currentMonth())}>All months</Button>
+        ) : (
+          <MonthPicker value={month} onChange={(m) => setParam('month', m)} />
+        )}
+        <Select aria-label="Category" className="w-auto min-w-[11rem]" value={category} onChange={(e) => setParam('category', e.target.value)}>
+          <option value="">All categories</option>
+          {db.categories.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </Select>
+        <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
+          <Input aria-label="Search" className="pl-9" placeholder="Search description, payee or reference" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-      </Card>
+        <div className="flex items-center gap-4 sm:ml-auto">
+          {month !== 'all' && (
+            <button className="text-[13px] font-medium text-muted hover:text-ink" onClick={() => setParam('month', 'all')}>
+              Show all months
+            </button>
+          )}
+          <Checkbox label="Include voided" checked={showVoid} onChange={(e) => setShowVoid(e.target.checked)} />
+        </div>
+      </div>
 
-      <Card>
-        <div className="flex items-center justify-between border-b border-stone-100 px-5 py-3 text-sm">
-          <span className="text-stone-500">{rows.length} record{rows.length === 1 ? '' : 's'}</span>
-          <span>Total <strong className="ml-1 tabular-nums text-stone-900">{fmtNaira(total)}</strong></span>
+      <Panel className="overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-2 px-5 py-3">
+          <p className="text-[13px] text-muted">
+            {active.length} payment{active.length === 1 ? '' : 's'}
+            {month !== 'all' && ` in ${fmtMonth(month)}`}
+            {category && ` under ${category}`}
+            {filtered && (
+              <button
+                className="ml-2 inline-flex items-center gap-1 font-medium text-brand-700 hover:text-brand-800"
+                onClick={() => {
+                  setQ('');
+                  setParams(month === 'all' ? {} : { month }, { replace: true });
+                }}
+              >
+                <X className="h-3.5 w-3.5" />
+                Clear filters
+              </button>
+            )}
+          </p>
+          <p className="text-[13px] text-muted">
+            Total <span className="num ml-1 text-[15px] font-semibold text-ink">{fmtNaira(total)}</span>
+          </p>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px]">
-            <thead className="bg-stone-50">
+          <table className={`${table} min-w-[820px]`}>
+            <thead>
               <tr>
-                <th className={th}>Date</th>
+                <th className={`${th} w-28`}>Date</th>
                 <th className={th}>Description</th>
                 <th className={th}>Paid to</th>
                 <th className={th}>Category</th>
                 <th className={`${th} text-right`}>Amount</th>
-                {canWrite && <th className={`${th} w-24`}><span className="sr-only">Actions</span></th>}
+                {canWrite && <th className={`${th} w-20`}><span className="sr-only">Actions</span></th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
-              {rows.map((e) => (
-                <tr key={e.id} className={e.status === 'void' ? 'bg-stone-50 text-stone-400' : 'hover:bg-stone-50/60'}>
-                  <td className={`${td} whitespace-nowrap`}>{fmtDate(e.date)}</td>
-                  <td className={td}>
-                    <p className={`font-medium ${e.status === 'void' ? 'line-through' : 'text-stone-800'}`}>{e.description}</p>
-                    <p className="text-xs text-stone-500">
-                      {e.paymentMethod}{e.reference && ` · ${e.reference}`} · by {names.get(e.createdBy) ?? 'unknown'}
-                      {e.status === 'void' && <> · <Badge tone="red">Void</Badge> {e.voidReason}</>}
-                    </p>
-                  </td>
-                  <td className={td}>{e.payee}</td>
-                  <td className={td}><Badge tone="green">{e.category}</Badge></td>
-                  <td className={`${td} text-right font-semibold tabular-nums ${e.status === 'void' ? 'line-through' : ''}`}>{fmtNairaExact(e.amount)}</td>
-                  {canWrite && (
-                    <td className={`${td} text-right`}>
-                      {e.status === 'active' && (
-                        <div className="flex justify-end gap-1">
-                          <button className="rounded-md p-1.5 text-stone-500 hover:bg-stone-100 hover:text-brand-700" onClick={() => setEditing(e)} aria-label="Edit"><Pencil className="h-4 w-4" /></button>
-                          <button className="rounded-md p-1.5 text-stone-500 hover:bg-red-50 hover:text-red-600" onClick={() => setVoiding(e)} aria-label="Void"><Ban className="h-4 w-4" /></button>
-                        </div>
-                      )}
+            <tbody>
+              {rows.map((e) => {
+                const isVoid = e.status === 'void';
+                return (
+                  <tr key={e.id} className={`${tr} group ${isVoid ? 'text-faint' : ''}`}>
+                    <td className={`${td} num whitespace-nowrap ${isVoid ? '' : 'text-ink-2'}`}>{fmtDate(e.date)}</td>
+                    <td className={td}>
+                      <p className={isVoid ? 'line-through' : 'text-ink'}>{e.description}</p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {isVoid ? (
+                          <>Voided: {e.voidReason}</>
+                        ) : (
+                          <>
+                            {e.paymentMethod}
+                            {e.reference && <span className="num">, {e.reference}</span>}
+                            <span className="text-faint">, by {names.get(e.createdBy) ?? 'unknown'}</span>
+                          </>
+                        )}
+                      </p>
                     </td>
-                  )}
-                </tr>
-              ))}
+                    <td className={`${td} ${isVoid ? '' : 'text-ink-2'}`}>{e.payee}</td>
+                    <td className={td}>{isVoid ? <Badge tone="red">Void</Badge> : <Badge>{e.category}</Badge>}</td>
+                    <td className={`${td} num whitespace-nowrap text-right font-medium ${isVoid ? 'line-through' : 'text-ink'}`}>{fmtNairaExact(e.amount)}</td>
+                    {canWrite && (
+                      <td className={`${td} text-right`}>
+                        {!isVoid && (
+                          <div className="flex justify-end gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
+                            <IconButton label="Edit expense" onClick={() => setEditing(e)}>
+                              <Pencil />
+                            </IconButton>
+                            <IconButton label="Void expense" className="hover:!bg-red-50 hover:!text-red-700" onClick={() => setVoiding(e)}>
+                              <Ban />
+                            </IconButton>
+                          </div>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
-          {rows.length === 0 && <Empty>No expenses match these filters.</Empty>}
+          {rows.length === 0 && (
+            <Empty
+              title={filtered ? 'No payments match these filters' : `No payments recorded in ${fmtMonth(month)}`}
+              action={canWrite && !filtered ? <Button onClick={() => setEditing('new')}><Plus />Record expense</Button> : undefined}
+            >
+              {filtered ? 'Try another month or clear the filters.' : 'Payments the accounts team records will appear here.'}
+            </Empty>
+          )}
         </div>
-      </Card>
+      </Panel>
 
       {editing && <ExpenseForm expense={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
       {voiding && <VoidDialog expense={voiding} onClose={() => setVoiding(null)} />}
@@ -148,61 +196,86 @@ export default function Expenses() {
 function ExpenseForm({ expense, onClose }: { expense: Expense | null; onClose: () => void }) {
   const db = useDb();
   const user = useUser();
+  const toast = useToast();
   const [f, setF] = useState<ExpenseInput>(expense ? { ...expense } : blank());
   const [amountText, setAmountText] = useState(expense ? String(expense.amount) : '');
   const [newCat, setNewCat] = useState<string | null>(null);
   const { error, run } = useAction();
   const set = <K extends keyof ExpenseInput>(k: K, v: ExpenseInput[K]) => setF((p) => ({ ...p, [k]: v }));
   const payees = useMemo(() => [...new Set(db.expenses.map((e) => e.payee))].sort(), [db.expenses]);
+  const amount = Number(amountText.replace(/[,₦\s]/g, ''));
 
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
-    const amount = Number(amountText.replace(/[,₦\s]/g, ''));
     const ok = run(() => (expense ? updateExpense(user, expense.id, { ...f, amount }) : createExpense(user, { ...f, amount })));
-    if (ok) onClose();
+    if (ok) {
+      toast(expense ? 'Changes saved' : `Expense of ${fmtNaira(amount)} recorded`);
+      onClose();
+    }
   };
 
   return (
-    <Modal open onClose={onClose} title={expense ? 'Edit expense' : 'Record an expense'} wide>
-      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-        <Field label="Date"><Input type="date" value={f.date} max={today()} onChange={(e) => set('date', e.target.value)} required /></Field>
-        <Field label="Amount (₦)">
-          <Input inputMode="decimal" placeholder="0.00" value={amountText} onChange={(e) => setAmountText(e.target.value)} required />
+    <Modal
+      open
+      onClose={onClose}
+      wide
+      title={expense ? 'Edit expense' : 'Record expense'}
+      description={expense ? 'The change is kept in the audit log.' : 'Record a payment as soon as it is made.'}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" form="expense-form">{expense ? 'Save changes' : 'Record expense'}</Button>
+        </>
+      }
+    >
+      <form id="expense-form" onSubmit={submit} className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+        <Field label="Amount (₦)" hint={amount > 0 ? fmtNairaExact(amount) : undefined}>
+          <Input className="num text-[15px] font-medium" inputMode="decimal" placeholder="0.00" autoFocus value={amountText} onChange={(e) => setAmountText(e.target.value)} required />
         </Field>
-        <div className="sm:col-span-2">
-          <Field label="What was it for?"><Textarea rows={2} value={f.description} onChange={(e) => set('description', e.target.value)} placeholder="e.g. Diesel for warehouse generator" required /></Field>
-        </div>
+        <Field label="Date paid">
+          <Input type="date" value={f.date} max={today()} onChange={(e) => set('date', e.target.value)} required />
+        </Field>
+        <Field label="What was it for?" className="sm:col-span-2">
+          <Textarea rows={2} value={f.description} onChange={(e) => set('description', e.target.value)} placeholder="For example, diesel for the warehouse generator" required />
+        </Field>
+        <Field label="Paid to">
+          <Input list="payees" value={f.payee} onChange={(e) => set('payee', e.target.value)} placeholder="Person or company" required />
+          <datalist id="payees">{payees.map((p) => <option key={p} value={p} />)}</datalist>
+        </Field>
         <Field label="Category">
           {newCat === null ? (
             <Select value={f.category} onChange={(e) => (e.target.value === '__new' ? setNewCat('') : set('category', e.target.value))} required>
-              <option value="">Choose…</option>
+              <option value="">Choose a category</option>
               {db.categories.map((c) => <option key={c}>{c}</option>)}
-              <option value="__new">+ Add a new category</option>
+              <option value="__new">Add a new category…</option>
             </Select>
           ) : (
             <div className="flex gap-2">
-              <Input autoFocus placeholder="New category" value={newCat} onChange={(e) => setNewCat(e.target.value)} />
-              <Button type="button" onClick={() => run(() => { addCategory(user, newCat); set('category', newCat.trim()); setNewCat(null); })}>Add</Button>
+              <Input autoFocus placeholder="Category name" value={newCat} onChange={(e) => setNewCat(e.target.value)} />
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  run(() => {
+                    addCategory(user, newCat);
+                    set('category', newCat.trim());
+                    setNewCat(null);
+                  })
+                }
+              >
+                Add
+              </Button>
             </div>
           )}
-        </Field>
-        <Field label="Paid to (payee)">
-          <Input list="payees" value={f.payee} onChange={(e) => set('payee', e.target.value)} placeholder="Person or company" required />
-          <datalist id="payees">{payees.map((p) => <option key={p} value={p} />)}</datalist>
         </Field>
         <Field label="Payment method">
           <Select value={f.paymentMethod} onChange={(e) => set('paymentMethod', e.target.value as PaymentMethod)}>
             {PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}
           </Select>
         </Field>
-        <Field label="Reference" hint="Voucher, receipt or transfer number (optional)"><Input value={f.reference} onChange={(e) => set('reference', e.target.value)} /></Field>
-        <div className="sm:col-span-2 space-y-3">
-          <ErrorText>{error}</ErrorText>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-            <Button type="submit">{expense ? 'Save changes' : 'Record expense'}</Button>
-          </div>
-        </div>
+        <Field label="Reference" hint="Voucher, receipt or transfer number">
+          <Input value={f.reference} onChange={(e) => set('reference', e.target.value)} placeholder="Optional" />
+        </Field>
+        {error && <div className="sm:col-span-2"><ErrorText>{error}</ErrorText></div>}
       </form>
     </Modal>
   );
@@ -210,20 +283,33 @@ function ExpenseForm({ expense, onClose }: { expense: Expense | null; onClose: (
 
 function VoidDialog({ expense, onClose }: { expense: Expense; onClose: () => void }) {
   const user = useUser();
+  const toast = useToast();
   const [reason, setReason] = useState('');
   const { error, run } = useAction();
+  const submit = () => {
+    if (run(() => voidExpense(user, expense.id, reason))) {
+      toast('Expense voided');
+      onClose();
+    }
+  };
   return (
-    <Modal open onClose={onClose} title="Void this expense?">
-      <p className="mb-4 text-sm text-stone-600">
-        {fmtNaira(expense.amount)} to {expense.payee} on {fmtDate(expense.date)}. Voided expenses stay on record but no longer count in totals.
-      </p>
-      <Field label="Reason"><Input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Entered twice" /></Field>
-      <div className="mt-4 space-y-3">
-        <ErrorText>{error}</ErrorText>
-        <div className="flex justify-end gap-2">
+    <Modal
+      open
+      onClose={onClose}
+      title="Void expense"
+      description={`${fmtNaira(expense.amount)} to ${expense.payee} on ${fmtDate(expense.date)}. It stays on record but no longer counts in totals.`}
+      footer={
+        <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button variant="danger" onClick={() => run(() => voidExpense(user, expense.id, reason)) && onClose()}>Void expense</Button>
-        </div>
+          <Button variant="danger" onClick={submit}>Void expense</Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Field label="Reason">
+          <Input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder="For example, entered twice" />
+        </Field>
+        <ErrorText>{error}</ErrorText>
       </div>
     </Modal>
   );

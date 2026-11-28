@@ -24,7 +24,7 @@ export function LogoMark({ className = 'h-10 w-10', withWordmark = true }: { cla
 
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
-    <span className={`font-serif font-bold tracking-tight ${className}`}>
+    <span className={`font-logo font-bold tracking-[-0.01em] ${className}`}>
       <span className="text-brand-600">tecni</span>
       <span className="text-leaf-500">seeds</span>
     </span>

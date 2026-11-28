@@ -18,10 +18,10 @@ export const DEFAULT_CATEGORIES = [
 
 /** Demo sign-ins, shown on the login screen in demo mode. */
 export const DEMO_USERS: User[] = [
-  { id: 'u-md', name: 'Managing Director', email: 'md@tecniseeds.demo', role: 'md', active: true, password: 'demo1234', createdAt: '2026-01-05T09:00:00.000Z' },
-  { id: 'u-admin', name: 'Admin Officer', email: 'admin@tecniseeds.demo', role: 'admin', active: true, password: 'demo1234', createdAt: '2026-01-05T09:00:00.000Z' },
-  { id: 'u-acct', name: 'Chief Accountant', email: 'accounts@tecniseeds.demo', role: 'accountant', active: true, password: 'demo1234', createdAt: '2026-01-05T09:00:00.000Z' },
-  { id: 'u-wh', name: 'Warehouse Supervisor', email: 'warehouse@tecniseeds.demo', role: 'warehouse', active: true, password: 'demo1234', createdAt: '2026-01-05T09:00:00.000Z' },
+  { id: 'u-md', name: 'Aminu Bello', email: 'md@tecniseeds.demo', role: 'md', active: true, password: 'demo1234', createdAt: '2026-01-05T09:00:00.000Z' },
+  { id: 'u-admin', name: 'Grace Okafor', email: 'admin@tecniseeds.demo', role: 'admin', active: true, password: 'demo1234', createdAt: '2026-01-05T09:00:00.000Z' },
+  { id: 'u-acct', name: 'Ibrahim Yusuf', email: 'accounts@tecniseeds.demo', role: 'accountant', active: true, password: 'demo1234', createdAt: '2026-01-05T09:00:00.000Z' },
+  { id: 'u-wh', name: 'Musa Danladi', email: 'warehouse@tecniseeds.demo', role: 'warehouse', active: true, password: 'demo1234', createdAt: '2026-01-05T09:00:00.000Z' },
 ];
 
 const ITEMS: Item[] = [
@@ -48,7 +48,9 @@ export function buildSeed(): Db {
   const r = rng(20261128);
   const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
   const end = today();
-  const start = addDays(end, -185);
+  const sixBack = new Date();
+  sixBack.setMonth(sixBack.getMonth() - 6, 1);
+  const start = toISODate(sixBack);
   const expenses: Expense[] = [];
   const movements: Movement[] = [];
   let e = 0;
