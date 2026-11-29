@@ -106,8 +106,8 @@ export default function Dashboard() {
     <>
       <PageHeader title="Dashboard" description="Company spending, by month" actions={<MonthPicker value={month} onChange={setMonth} />} />
 
-      <div className="mb-6 grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <section className="sidebar relative flex flex-col justify-between gap-6 overflow-hidden rounded-2xl p-7 text-white shadow-[0_20px_44px_-20px_rgba(4,48,26,.6)]">
+      <div className="mb-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <section className="sidebar relative flex flex-col justify-between gap-6 overflow-hidden rounded-2xl p-5 sm:p-7 text-white shadow-[0_20px_44px_-20px_rgba(4,48,26,.6)]">
           <svg className="pointer-events-none absolute -right-10 -top-12 h-64 w-64 opacity-[0.08]" viewBox="0 0 100 100" aria-hidden>
             <g strokeLinecap="round" strokeWidth="8" fill="none" stroke="#fff">
               <path d="M8 52 L50 28" /><path d="M56 44 L82 29" /><path d="M36 58 L44 53.5" /><path d="M64 57 L71 53" /><path d="M46 70 L54 65.5" /><path d="M54 84 L82 68" />
@@ -116,7 +116,7 @@ export default function Dashboard() {
           <div className="relative">
             <div>
               <p className="text-[10.5px] font-bold tracking-[0.18em] text-leaf-300">Total spent, {fmtMonth(month)}</p>
-              <p className="num mt-3 text-[44px] font-extrabold leading-none tracking-[0.01em]">{fmtNaira(data.total)}</p>
+              <p className="num mt-3 text-[34px] font-extrabold sm:text-[44px] leading-none tracking-[0.01em]">{fmtNaira(data.total)}</p>
               <div className="mt-4 flex flex-wrap items-center gap-3 text-[11px] font-semibold tracking-[0.08em]">
                 {change === null ? (
                   <span className="text-white/60">No data for last month</span>
@@ -150,10 +150,10 @@ export default function Dashboard() {
         </Panel>
       </div>
 
-      <div className="mb-6 grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+      <div className="mb-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <Panel className="flex flex-col">
           <PanelHeader title="Spending by month" description="Select a month to update the dashboard" />
-          <div className="h-[300px] flex-1 px-3 pb-3 pt-5">
+          <div className="h-[300px] min-h-[300px] flex-1 basis-auto px-3 pb-3 pt-5">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={data.trend}
@@ -201,7 +201,7 @@ export default function Dashboard() {
         </Panel>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
         <Panel>
           <PanelHeader title="Top payees" description={fmtMonth(month)} />
           {data.byPayee.length === 0 ? (
