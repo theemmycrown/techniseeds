@@ -7,7 +7,7 @@ import { useUser } from '../lib/auth';
 import { can } from '../lib/types';
 import { addMonths, currentMonth, fmtDate, fmtMonth, monthKey } from '../lib/dates';
 import { fmtNaira, fmtNairaCompact, fmtNum, pctChange } from '../lib/format';
-import { Empty, PageHeader, Panel, PanelHeader, Summary, table, td, th, tr } from '../components/ui';
+import { Empty, PageHeader, Panel, PanelHeader, table, td, th, tr } from '../components/ui';
 
 export function MonthPicker({ value, onChange }: { value: string; onChange: (m: string) => void }) {
   const max = currentMonth();
@@ -24,6 +24,30 @@ export function MonthPicker({ value, onChange }: { value: string; onChange: (m: 
         <ChevronRight className="h-4 w-4" />
       </button>
     </div>
+  );
+}
+
+function Sparkline({ values, labels }: { values: number[]; labels: string[] }) {
+  if (values.length < 2) return null;
+  const w = 600, h = 70, max = Math.max(...values) * 1.05, min = Math.min(...values) * 0.9;
+  const pts = values.map((v, i) => [(i / (values.length - 1)) * w, h - ((v - min) / (max - min || 1)) * h] as const);
+  const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const [lx, ly] = pts[pts.length - 1];
+  return (
+    <>
+    <svg viewBox={`-6 -8 ${w + 12} ${h + 14}`} preserveAspectRatio="none" className="h-20 w-full" aria-hidden>
+      <defs>
+        <linearGradient id="spark" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#95c23d" stopOpacity=".35" />
+          <stop offset="1" stopColor="#95c23d" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${d} L${w} ${h} L0 ${h} Z`} fill="url(#spark)" />
+      <path d={d} fill="none" stroke="#95c23d" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <circle cx={lx} cy={ly} r="5" fill="#fff" stroke="#95c23d" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+    </svg>
+    <div className="mt-2 flex justify-between text-[9.5px] font-bold tracking-[0.14em] text-white/45">{labels.map((l, i) => <span key={i}>{l}</span>)}</div>
+    </>
   );
 }
 
@@ -82,27 +106,49 @@ export default function Dashboard() {
     <>
       <PageHeader title="Dashboard" description="Company spending, by month" actions={<MonthPicker value={month} onChange={setMonth} />} />
 
-      <Summary
-        items={[
-          { label: `Spent in ${fmtMonth(month)}`, value: fmtNaira(data.total), lead: true, detail: `${data.inMonth.length} payments` },
-          {
-            label: `Against ${fmtMonth(addMonths(month, -1))}`,
-            value:
-              change === null ? (
-                <span className="text-faint">No data</span>
-              ) : (
-                <span className={`inline-flex items-center gap-1.5 ${change > 0 ? 'text-red-700' : 'text-brand-700'}`}>
-                  {change > 0 ? <TrendingUp className="h-5 w-5" /> : <TrendingDown className="h-5 w-5" />}
-                  {change > 0 ? '+' : '−'}
-                  {Math.abs(change).toFixed(1)}%
-                </span>
-              ),
-            detail: `${fmtNaira(data.prev)} last month`,
-          },
-          { label: 'Largest category', value: top?.name ?? '—', detail: top ? `${fmtNaira(top.total)}, ${((top.total / (data.total || 1)) * 100).toFixed(0)}% of the month` : 'No spending yet' },
-          { label: 'Monthly average', value: fmtNaira(Math.round(data.avg)), detail: 'Across earlier months shown below' },
-        ]}
-      />
+      <div className="mb-6 grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <section className="sidebar relative flex flex-col justify-between gap-6 overflow-hidden rounded-2xl p-7 text-white shadow-[0_20px_44px_-20px_rgba(4,48,26,.6)]">
+          <svg className="pointer-events-none absolute -right-10 -top-12 h-64 w-64 opacity-[0.08]" viewBox="0 0 100 100" aria-hidden>
+            <g strokeLinecap="round" strokeWidth="8" fill="none" stroke="#fff">
+              <path d="M8 52 L50 28" /><path d="M56 44 L82 29" /><path d="M36 58 L44 53.5" /><path d="M64 57 L71 53" /><path d="M46 70 L54 65.5" /><path d="M54 84 L82 68" />
+            </g>
+          </svg>
+          <div className="relative">
+            <div>
+              <p className="text-[10.5px] font-bold tracking-[0.18em] text-leaf-300">Total spent, {fmtMonth(month)}</p>
+              <p className="num mt-3 text-[44px] font-extrabold leading-none tracking-[0.01em]">{fmtNaira(data.total)}</p>
+              <div className="mt-4 flex flex-wrap items-center gap-3 text-[11px] font-semibold tracking-[0.08em]">
+                {change === null ? (
+                  <span className="text-white/60">No data for last month</span>
+                ) : (
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 ${change > 0 ? 'bg-[#ff6b5a]/20 text-[#ffb4a9]' : 'bg-leaf-500/20 text-leaf-300'}`}>
+                    {change > 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
+                    {change > 0 ? '+' : '−'}
+                    {Math.abs(change).toFixed(1)}%
+                  </span>
+                )}
+                <span className="text-white/60">vs {fmtNaira(data.prev)} in {fmtMonth(addMonths(month, -1), true)}</span>
+              </div>
+            </div>
+          </div>
+          <div className="relative">
+            <Sparkline values={data.trend.map((t) => t.total)} labels={data.trend.map((t) => t.label)} />
+          </div>
+        </section>
+        <Panel className="grid grid-cols-2">
+          {[
+            { label: 'Payments made', value: String(data.inMonth.length), detail: `${new Set(data.inMonth.map((e) => e.payee)).size} different payees` },
+            { label: 'Monthly average', value: fmtNairaCompact(Math.round(data.avg)), detail: 'Earlier months' },
+            { label: 'Largest category', value: top?.name ?? '—', detail: top ? `${((top.total / (data.total || 1)) * 100).toFixed(0)}% of the month` : 'No spending yet', wide: true },
+          ].map((it, i) => (
+            <div key={it.label} className={`min-w-0 px-6 py-5 ${it.wide ? 'col-span-2 border-t border-line-2' : i === 1 ? 'border-l border-line-2' : ''}`}>
+              <p className="text-[10.5px] font-bold tracking-[0.14em] text-muted">{it.label}</p>
+              <p className="num mt-2 truncate text-[22px] font-extrabold leading-8 text-brand-900">{it.value}</p>
+              <p className="mt-1 truncate text-[11px] font-medium tracking-[0.05em] text-muted">{it.detail}</p>
+            </div>
+          ))}
+        </Panel>
+      </div>
 
       <div className="mb-6 grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <Panel className="flex flex-col">

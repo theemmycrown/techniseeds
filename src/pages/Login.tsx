@@ -47,7 +47,7 @@ export default function Login() {
 
   return (
     <div className="flex min-h-full">
-      <div className="relative hidden w-[44%] max-w-[620px] overflow-hidden bg-brand-900 lg:block">
+      <div className="relative hidden w-[44%] max-w-[620px] overflow-hidden sidebar lg:block">
         <BarField />
         <div className="relative flex h-full flex-col justify-between p-12">
           <div className="flex items-center gap-3">
@@ -55,12 +55,12 @@ export default function Login() {
             <Wordmark className="text-2xl [&>span:first-child]:text-white" />
           </div>
           <div className="max-w-[26rem]">
-            <p className="text-[32px] font-semibold leading-[1.15] tracking-[-0.02em] text-white">Spending, stock and reports for the whole company.</p>
-            <p className="mt-4 text-[15px] leading-relaxed text-brand-100/75">
+            <p className="text-[34px] font-extrabold leading-[1.08] tracking-[0.01em] text-white [font-stretch:112%]">Spending, stock and reports for the whole company.</p>
+            <p className="mt-5 text-[12px] font-medium leading-relaxed tracking-[0.08em] text-brand-100/70">
               Accounts records each expense. The warehouse records every delivery in and out. Management sees it all, the same day.
             </p>
           </div>
-          <p className="text-xs text-brand-100/50">Tecniseeds Ltd</p>
+          <p className="text-[10px] font-semibold tracking-[0.16em] text-brand-100/45">Tecniseeds Ltd</p>
         </div>
       </div>
 
@@ -70,8 +70,8 @@ export default function Login() {
             <LogoMark className="h-10 w-10" withWordmark={false} />
             <Wordmark className="text-[22px]" />
           </div>
-          <h1 className="text-2xl font-semibold tracking-[-0.015em] text-ink">Sign in</h1>
-          <p className="mt-1.5 text-sm text-muted">Use the email and password your administrator gave you.</p>
+          <h1 className="text-[28px] font-extrabold tracking-[0.02em] text-brand-900">Sign in</h1>
+          <p className="mt-2 text-[11.5px] font-medium leading-relaxed tracking-[0.08em] text-muted">Use the email and password your administrator gave you.</p>
 
           <form onSubmit={submit} className="mt-8 space-y-4">
             <Field label="Email">
@@ -91,8 +91,8 @@ export default function Login() {
 
           {IS_DEMO && (
             <div className="mt-10">
-              <p className="text-[13px] font-medium text-ink-2">Try a demo account</p>
-              <p className="mt-0.5 text-xs text-muted">Each role sees a different part of the system.</p>
+              <p className="text-[11px] font-bold tracking-[0.14em] text-ink-2">Try a demo account</p>
+              <p className="mt-1 text-[10.5px] font-medium tracking-[0.06em] text-muted">Each role sees a different part of the system.</p>
               <div className="mt-3 divide-y divide-line-2 overflow-hidden rounded-xl border border-line">
                 {DEMO_USERS.map((u) => (
                   <button
@@ -109,10 +109,10 @@ export default function Login() {
                     className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-canvas"
                   >
                     <span>
-                      <span className="block text-sm font-medium text-ink">{ROLE_LABEL[u.role]}</span>
-                      <span className="block text-xs text-muted">{ROLE_SCOPE[u.role]}</span>
+                      <span className="block text-[12px] font-bold tracking-[0.08em] text-ink">{ROLE_LABEL[u.role]}</span>
+                      <span className="mt-0.5 block text-[10.5px] font-medium tracking-[0.05em] text-muted">{ROLE_SCOPE[u.role]}</span>
                     </span>
-                    <span className="text-xs font-medium text-brand-700">Sign in</span>
+                    <span className="shrink-0 whitespace-nowrap text-[10.5px] font-bold tracking-[0.12em] text-brand-700">Sign in</span>
                   </button>
                 ))}
               </div>

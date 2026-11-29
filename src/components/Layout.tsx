@@ -4,7 +4,7 @@ import { ClipboardList, FileBarChart, LayoutDashboard, LogOut, Menu, PanelLeftCl
 import { useAuth } from '../lib/auth';
 import { can, ROLE_LABEL, type Permission } from '../lib/types';
 import { IS_DEMO } from '../lib/mode';
-import { LogoMark, Wordmark } from './Logo';
+import { LogoMark } from './Logo';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; perm: Permission };
 const GROUPS: { label: string; items: NavItem[] }[] = [
@@ -51,22 +51,38 @@ function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boole
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => can(user, i.perm)) })).filter((g) => g.items.length);
 
   return (
-    <div className="flex h-full flex-col border-r border-line bg-surface">
-      <div className={`flex h-16 shrink-0 items-center ${collapsed ? 'justify-center' : 'gap-2.5 px-5'}`}>
-        <LogoMark className="h-9 w-9 shrink-0" withWordmark={false} />
+    <div className="sidebar relative flex h-full flex-col overflow-hidden text-white">
+      <svg className="pointer-events-none absolute -bottom-10 -right-16 h-72 w-72 opacity-[0.07]" viewBox="0 0 100 100" aria-hidden>
+        <g strokeLinecap="round" strokeWidth="8" fill="none" stroke="#fff">
+          <path d="M8 52 L50 28" /><path d="M56 44 L82 29" /><path d="M36 58 L44 53.5" /><path d="M64 57 L71 53" /><path d="M46 70 L54 65.5" /><path d="M54 84 L82 68" />
+        </g>
+      </svg>
+
+      <div className={`relative flex h-[72px] shrink-0 items-center ${collapsed ? 'justify-center' : 'gap-3 px-5'}`}>
+        <span className="rounded-full bg-white p-0.5 shadow-[0_0_0_3px_rgba(149,194,61,.25)]">
+          <LogoMark className="h-9 w-9 shrink-0" withWordmark={false} />
+        </span>
         {!collapsed && (
           <div className="min-w-0 leading-none">
-            <Wordmark className="text-[19px]" />
-            <p className="mt-1 text-2xs text-muted">Operations</p>
+            <span className="font-logo text-xl font-bold normal-case tracking-[-0.01em]">
+              <span className="text-white">tecni</span>
+              <span className="text-leaf-500">seeds</span>
+            </span>
+            <p className="mt-1.5 text-[10px] font-semibold tracking-[0.18em] text-leaf-300/80">Operations suite</p>
           </div>
         )}
       </div>
+      <div className="relative mx-4 border-t border-white/10" />
 
-      <nav className={`flex-1 pb-4 pt-2 ${collapsed ? 'overflow-visible px-2.5' : 'overflow-y-auto px-3'}`} aria-label="Main">
+      <nav className={`relative flex-1 pb-4 pt-5 ${collapsed ? 'overflow-visible px-3' : 'overflow-y-auto px-3'}`} aria-label="Main">
         {groups.map((g, gi) => (
-          <div key={g.label} className={gi ? 'mt-5' : ''}>
-            {collapsed ? gi > 0 && <div className="mx-2 mb-3 border-t border-line-2" /> : <p className="mb-1 px-2.5 text-xs font-medium text-faint">{g.label}</p>}
-            <ul className="space-y-0.5">
+          <div key={g.label} className={gi ? 'mt-6' : ''}>
+            {collapsed ? (
+              gi > 0 && <div className="mx-2 mb-4 border-t border-white/10" />
+            ) : (
+              <p className="mb-2 px-3 text-[10px] font-semibold tracking-[0.16em] text-white/40">{g.label}</p>
+            )}
+            <ul className="space-y-1">
               {g.items.map(({ to, label, icon: Icon }) => (
                 <li key={to} className="group relative">
                   <NavLink
@@ -74,21 +90,21 @@ function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boole
                     onClick={onNavigate}
                     aria-label={collapsed ? label : undefined}
                     className={({ isActive }) =>
-                      `relative flex h-9 items-center rounded-lg text-sm transition-colors ${collapsed ? 'justify-center' : 'gap-3 px-2.5'} ${
-                        isActive ? 'bg-brand-50 font-medium text-brand-800' : 'text-ink-2 hover:bg-line-2 hover:text-ink'
+                      `relative flex h-10 items-center rounded-[10px] text-[12px] font-semibold tracking-[0.06em] transition-colors ${collapsed ? 'justify-center' : 'gap-3 px-3'} ${
+                        isActive ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,.08)]' : 'text-white/65 hover:bg-white/[0.06] hover:text-white'
                       }`
                     }
                   >
                     {({ isActive }) => (
                       <>
-                        {isActive && !collapsed && <span className="absolute -left-3 top-2 h-5 w-[3px] rounded-r-full bg-brand-600" />}
-                        <Icon className={`h-[18px] w-[18px] shrink-0 ${isActive ? 'text-brand-600' : 'text-muted group-hover:text-ink-2'}`} strokeWidth={isActive ? 2.1 : 1.8} />
+                        {isActive && <span className={`absolute top-2.5 h-5 w-[3px] rounded-full bg-leaf-500 ${collapsed ? '-left-3' : '-left-3'}`} />}
+                        <Icon className={`h-[18px] w-[18px] shrink-0 ${isActive ? 'text-leaf-500' : ''}`} strokeWidth={1.9} />
                         {!collapsed && <span className="truncate">{label}</span>}
                       </>
                     )}
                   </NavLink>
                   {collapsed && (
-                    <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-md bg-ink px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                    <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-4 -translate-y-1/2 whitespace-nowrap rounded-md bg-ink px-3 py-2 text-[11px] font-semibold tracking-[0.08em] text-white opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                       {label}
                     </span>
                   )}
@@ -99,21 +115,18 @@ function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boole
         ))}
       </nav>
 
-      <div className={`shrink-0 border-t border-line-2 ${collapsed ? 'px-2.5 py-3' : 'p-3'}`}>
-        {IS_DEMO && !collapsed && (
-          <p className="mb-3 rounded-lg bg-leaf-50 px-3 py-2 text-xs leading-relaxed text-leaf-700">Demo data. Changes are saved in this browser only.</p>
-        )}
-        <div className={`flex items-center ${collapsed ? 'flex-col gap-2' : 'gap-2.5'}`}>
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-xs font-semibold text-white" title={collapsed ? `${user.name}, ${ROLE_LABEL[user.role]}` : undefined}>
+      <div className={`relative shrink-0 border-t border-white/10 ${collapsed ? 'px-3 py-3' : 'p-3'}`}>
+        <div className={`flex items-center rounded-xl ${collapsed ? 'flex-col gap-2' : 'gap-3 bg-white/[0.06] p-2.5'}`}>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-leaf-500 text-[11px] font-bold text-brand-900" title={collapsed ? `${user.name}, ${ROLE_LABEL[user.role]}` : undefined}>
             {initials(user.name)}
           </span>
           {!collapsed && (
             <div className="min-w-0 flex-1 leading-tight">
-              <p className="truncate text-[13px] font-medium text-ink">{user.name}</p>
-              <p className="truncate text-xs text-muted">{ROLE_LABEL[user.role]}</p>
+              <p className="truncate text-[12px] font-semibold tracking-[0.04em]">{user.name}</p>
+              <p className="mt-0.5 truncate text-[9.5px] font-medium tracking-[0.06em] text-white/50">{ROLE_LABEL[user.role]}</p>
             </div>
           )}
-          <button onClick={signOut} title="Sign out" aria-label="Sign out" className="flex h-8 w-8 items-center justify-center rounded-md text-faint hover:bg-line-2 hover:text-ink">
+          <button onClick={signOut} title="Sign out" aria-label="Sign out" className="flex h-8 w-8 items-center justify-center rounded-md text-white/50 hover:bg-white/10 hover:text-white">
             <LogOut className="h-4 w-4" />
           </button>
         </div>
@@ -122,14 +135,47 @@ function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boole
             onClick={onToggle}
             title={collapsed ? 'Expand menu ( [ )' : 'Collapse menu ( [ )'}
             aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
-            className={`mt-2 flex h-8 w-full items-center rounded-md text-[13px] text-muted hover:bg-line-2 hover:text-ink ${collapsed ? 'justify-center' : 'gap-2.5 px-2'}`}
+            className={`mt-2 flex h-9 w-full items-center rounded-lg text-[11px] font-semibold tracking-[0.1em] text-white/45 hover:bg-white/[0.06] hover:text-white ${collapsed ? 'justify-center' : 'gap-2.5 px-3'}`}
           >
             {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-            {!collapsed && 'Collapse'}
+            {!collapsed && 'Collapse menu'}
           </button>
         )}
       </div>
     </div>
+  );
+}
+
+function section(pathname: string) {
+  for (const g of GROUPS) for (const i of g.items) if (pathname.startsWith(i.to)) return { group: g.label, label: i.label };
+  return { group: '', label: '' };
+}
+
+function TopBar() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const { group, label } = section(pathname);
+  if (!user) return null;
+  return (
+    <header className="no-print sticky top-0 z-20 hidden h-[72px] items-center justify-between border-b border-line bg-surface/85 px-10 backdrop-blur-md lg:flex">
+      <p className="text-[11px] font-semibold tracking-[0.14em] text-faint">
+        {group}
+        <span className="mx-2.5 text-line">/</span>
+        <span className="text-ink">{label}</span>
+      </p>
+      <div className="flex items-center gap-5">
+        {IS_DEMO && <span className="rounded-full border border-leaf-300 bg-leaf-50 px-3 py-1 text-[10px] font-semibold tracking-[0.12em] text-leaf-700">Demo data</span>}
+        <span className="text-[11px] font-semibold tracking-[0.12em] text-muted">{new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
+        <span className="h-6 w-px bg-line" />
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-800 text-[11px] font-bold text-white ring-2 ring-leaf-500/40">{initials(user.name)}</span>
+          <div className="leading-tight">
+            <p className="text-[12px] font-semibold tracking-[0.04em] text-ink">{user.name}</p>
+            <p className="text-[10px] font-medium tracking-[0.1em] text-muted">{ROLE_LABEL[user.role]}</p>
+          </div>
+        </div>
+      </div>
+    </header>
   );
 }
 
@@ -163,7 +209,7 @@ export default function Layout() {
 
   return (
     <div className="min-h-full">
-      <aside className={`no-print fixed inset-y-0 left-0 z-30 hidden transition-[width] duration-200 ease-out lg:block ${collapsed ? 'w-[68px]' : 'w-[248px]'}`}>
+      <aside className={`no-print fixed inset-y-0 left-0 z-30 hidden transition-[width] duration-200 ease-out lg:block ${collapsed ? 'w-[76px]' : 'w-[260px]'}`}>
         <Sidebar collapsed={collapsed} onToggle={toggle} />
       </aside>
 
@@ -179,15 +225,16 @@ export default function Layout() {
         </div>
       )}
 
-      <div className={`flex min-h-full min-w-0 flex-col transition-[padding] duration-200 ease-out ${collapsed ? 'lg:pl-[68px]' : 'lg:pl-[248px]'}`}>
-        <header className="no-print sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-surface/90 px-4 backdrop-blur lg:hidden">
-          <button onClick={() => setDrawer(true)} className="-ml-1 flex h-9 w-9 items-center justify-center rounded-md hover:bg-line-2" aria-label="Open menu">
+      <div className={`flex min-h-full min-w-0 flex-col transition-[padding] duration-200 ease-out ${collapsed ? 'lg:pl-[76px]' : 'lg:pl-[260px]'}`}>
+        <header className="no-print sidebar sticky top-0 z-20 flex h-14 items-center gap-3 px-4 text-white lg:hidden">
+          <button onClick={() => setDrawer(true)} className="-ml-1 flex h-9 w-9 items-center justify-center rounded-md hover:bg-white/10" aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>
-          <LogoMark className="h-7 w-7" withWordmark={false} />
-          <Wordmark className="text-[17px]" />
+          <span className="rounded-full bg-white p-0.5"><LogoMark className="h-7 w-7" withWordmark={false} /></span>
+          <span className="font-logo text-lg font-bold normal-case"><span className="text-white">tecni</span><span className="text-leaf-500">seeds</span></span>
         </header>
-        <main className="mx-auto w-full min-w-0 max-w-[1320px] flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+        <TopBar />
+        <main className="mx-auto w-full min-w-0 max-w-[1320px] flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
           <Outlet />
         </main>
       </div>

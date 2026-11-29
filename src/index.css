@@ -25,7 +25,7 @@
   --color-leaf-600: #76a02a;
   --color-leaf-700: #5a7c1d;
 
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
   --font-logo: "Source Serif 4", Georgia, serif;
 
   --text-2xs: 0.6875rem;
@@ -35,8 +35,23 @@
 html, body, #root { height: 100%; }
 body {
   @apply bg-canvas text-ink antialiased;
-  font-size: 14px;
-  font-feature-settings: "tnum" 0;
+  font-size: 13.5px;
+  font-stretch: 104%;
+  /* All-caps interface. Typed text in inputs stays as entered. */
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+}
+button, select, option, label, a { text-transform: uppercase; }
+input, textarea { text-transform: none; letter-spacing: normal; }
+input::placeholder, textarea::placeholder { text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.92em; }
+.normal-case { text-transform: none; }
+h1, h2, h3 { font-stretch: 112%; }
+
+/* Deep green surface used by the sidebar and mobile header. */
+.sidebar {
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgba(149, 194, 61, 0.14), transparent 60%),
+    linear-gradient(180deg, #06462a 0%, #053a22 45%, #032a18 100%);
 }
 .num { font-variant-numeric: tabular-nums; }
 

@@ -1,7 +1,7 @@
 /** Vector version of the Tecniseeds logo. Swap for the original artwork file when available. */
 export function LogoMark({ className = 'h-10 w-10', withWordmark = true }: { className?: string; withWordmark?: boolean }) {
   return (
-    <svg viewBox="270 210 610 610" className={className} role="img" aria-label="Tecniseeds">
+    <svg viewBox="270 210 610 610" className={className} role="img" aria-label="Tecniseeds" style={{ textTransform: 'none' }}>
       <circle cx="575" cy="515" r="296" fill="#fff" />
       <circle cx="575" cy="515" r="284" fill="none" stroke="#00873f" strokeWidth="18" />
       <g strokeLinecap="round" strokeWidth="50" fill="none">
@@ -24,7 +24,7 @@ export function LogoMark({ className = 'h-10 w-10', withWordmark = true }: { cla
 
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
-    <span className={`font-logo font-bold tracking-[-0.01em] ${className}`}>
+    <span className={`font-logo font-bold normal-case tracking-[-0.01em] ${className}`}>
       <span className="text-brand-600">tecni</span>
       <span className="text-leaf-500">seeds</span>
     </span>

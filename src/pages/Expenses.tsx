@@ -87,7 +87,7 @@ export default function Expenses() {
         </Select>
         <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
-          <Input aria-label="Search" className="pl-9" placeholder="Search description, payee or reference" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input aria-label="Search" className="pl-9" placeholder="Search payments" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="flex items-center gap-4 sm:ml-auto">
           {month !== 'all' && (
@@ -101,7 +101,7 @@ export default function Expenses() {
 
       <Panel className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-2 px-5 py-3">
-          <p className="text-[13px] text-muted">
+          <p className="text-[11px] font-semibold tracking-[0.1em] text-muted">
             {active.length} payment{active.length === 1 ? '' : 's'}
             {month !== 'all' && ` in ${fmtMonth(month)}`}
             {category && ` under ${category}`}
@@ -118,7 +118,7 @@ export default function Expenses() {
               </button>
             )}
           </p>
-          <p className="text-[13px] text-muted">
+          <p className="text-[11px] font-semibold tracking-[0.1em] text-muted">
             Total <span className="num ml-1 text-[15px] font-semibold text-ink">{fmtNaira(total)}</span>
           </p>
         </div>
@@ -142,14 +142,13 @@ export default function Expenses() {
                     <td className={`${td} num whitespace-nowrap ${isVoid ? '' : 'text-ink-2'}`}>{fmtDate(e.date)}</td>
                     <td className={td}>
                       <p className={isVoid ? 'line-through' : 'text-ink'}>{e.description}</p>
-                      <p className="mt-0.5 text-xs text-muted">
+                      <p className="mt-1 text-[10.5px] font-medium tracking-[0.06em] text-muted">
                         {isVoid ? (
                           <>Voided: {e.voidReason}</>
                         ) : (
                           <>
                             {e.paymentMethod}
                             {e.reference && <span className="num">, {e.reference}</span>}
-                            <span className="text-faint">, by {names.get(e.createdBy) ?? 'unknown'}</span>
                           </>
                         )}
                       </p>
