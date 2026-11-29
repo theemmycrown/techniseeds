@@ -5,7 +5,7 @@ import { DEMO_USERS } from '../lib/seed';
 import { ROLE_LABEL } from '../lib/types';
 import { IS_DEMO } from '../lib/mode';
 import { LogoMark, Wordmark } from '../components/Logo';
-import { Button, ErrorText, Field, Input } from '../components/ui';
+import { Button, ErrorText, Field, Input, ThemeSwitch } from '../components/ui';
 
 const ROLE_SCOPE: Record<string, string> = {
   md: 'Finances, warehouse and reports',
@@ -56,15 +56,16 @@ export default function Login() {
           </div>
           <div className="max-w-[26rem]">
             <p className="text-[34px] font-extrabold leading-[1.08] tracking-[0.01em] text-white [font-stretch:112%]">Spending, stock and reports for the whole company.</p>
-            <p className="mt-5 text-[12px] font-medium leading-relaxed tracking-[0.08em] text-brand-100/70">
+            <p className="mt-5 text-[12px] font-medium leading-relaxed tracking-[0.08em] text-[#d3eedc]/70">
               Accounts records each expense. The warehouse records every delivery in and out. Management sees it all, the same day.
             </p>
           </div>
-          <p className="text-[10px] font-semibold tracking-[0.16em] text-brand-100/45">Tecniseeds Ltd</p>
+          <p className="text-[10px] font-semibold tracking-[0.16em] text-[#d3eedc]/45">Tecniseeds Ltd</p>
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col items-center justify-center bg-surface px-5 py-12 sm:px-10">
+      <div className="relative flex flex-1 flex-col items-center justify-center bg-surface px-5 py-12 sm:px-10">
+        <ThemeSwitch className="absolute right-5 top-5" />
         <div className="w-full max-w-[380px]">
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
             <LogoMark className="h-10 w-10" withWordmark={false} />

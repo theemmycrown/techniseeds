@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
-import { CheckCircle2, X } from 'lucide-react';
+import { CheckCircle2, Monitor, Moon, Sun, X } from 'lucide-react';
+import { setTheme, useTheme, type ThemeChoice } from '../lib/theme';
 
 // ---------- Buttons ----------
 
@@ -38,7 +39,7 @@ export function IconButton({ label, className = '', ...p }: ButtonHTMLAttributes
 // ---------- Surfaces ----------
 
 export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`relative rounded-2xl border border-line/80 bg-surface shadow-[0_1px_2px_rgba(16,40,26,.04),0_12px_32px_-16px_rgba(16,40,26,.14)] ${className}`}>{children}</section>;
+  return <section className={`relative panel-shadow rounded-2xl border border-line/80 bg-surface shadow-[0_1px_2px_rgba(16,40,26,.04),0_12px_32px_-16px_rgba(16,40,26,.14)] ${className}`}>{children}</section>;
 }
 
 export function PanelHeader({ title, description, action }: { title: ReactNode; description?: ReactNode; action?: ReactNode }) {
@@ -86,7 +87,7 @@ export function Summary({ items }: { items: { label: string; value: ReactNode; d
 // ---------- Forms ----------
 
 const fieldCls =
-  'h-10 rounded-[10px] border border-line bg-surface px-3.5 text-sm text-ink shadow-[0_1px_2px_rgba(22,33,27,.04)] placeholder:text-faint transition-colors hover:border-[#cfd6d0] focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15 disabled:bg-canvas disabled:text-muted';
+  'h-10 rounded-[10px] border border-line bg-surface px-3.5 text-sm text-ink shadow-[0_1px_2px_rgba(22,33,27,.04)] placeholder:text-faint transition-colors hover:border-faint/60 focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15 disabled:bg-canvas disabled:text-muted';
 
 export function Field({ label, hint, children, className = '' }: { label: string; hint?: string; children: ReactNode; className?: string }) {
   return (
@@ -221,7 +222,7 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
 // ---------- Tables ----------
 
 export const table = 'w-full border-collapse text-sm';
-export const th = 'h-11 border-b border-line bg-[#f7f9f6] px-4 text-left text-[10px] font-bold tracking-[0.14em] text-muted first:pl-6 last:pr-6';
+export const th = 'h-11 border-b border-line bg-line-2/60 px-4 text-left text-[10px] font-bold tracking-[0.14em] text-muted first:pl-6 last:pr-6';
 export const td = 'h-[52px] border-b border-line-2 px-4 py-2.5 align-middle text-[12.5px] first:pl-6 last:pr-6';
 export const tr = 'transition-colors hover:bg-brand-50/40';
 
@@ -258,12 +259,47 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-5 z-[60] flex flex-col items-center gap-2 px-4">
         {toasts.map((t) => (
-          <div key={t.id} className="anim-toast pointer-events-auto flex items-center gap-2.5 rounded-xl bg-brand-900 px-5 py-3 text-[11.5px] font-semibold tracking-[0.08em] text-white shadow-xl">
+          <div key={t.id} className="anim-toast pointer-events-auto flex items-center gap-2.5 rounded-xl bg-[#063f20] px-5 py-3 ring-1 ring-white/10 text-[11.5px] font-semibold tracking-[0.08em] text-white shadow-xl">
             <CheckCircle2 className="h-4 w-4 text-leaf-500" />
             {t.msg}
           </div>
         ))}
       </div>
     </ToastCtx.Provider>
+  );
+}
+
+// ---------- Theme switch ----------
+
+const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
+  { value: 'system', label: 'Match device', icon: Monitor },
+];
+
+/** Light, dark or follow the device. `onDark` styles it for a dark green background. */
+export function ThemeSwitch({ onDark = false, className = '' }: { onDark?: boolean; className?: string }) {
+  const { choice } = useTheme();
+  return (
+    <div role="radiogroup" aria-label="Colour theme" className={`inline-flex items-center gap-0.5 rounded-full p-0.5 ${onDark ? 'bg-white/[0.07] ring-1 ring-white/10' : 'bg-line-2 ring-1 ring-line'} ${className}`}>
+      {THEMES.map(({ value, label, icon: Icon }) => {
+        const on = choice === value;
+        return (
+          <button
+            key={value}
+            role="radio"
+            aria-checked={on}
+            aria-label={`${label} theme`}
+            title={label}
+            onClick={() => setTheme(value)}
+            className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+              on ? (onDark ? 'bg-white/15 text-leaf-500' : 'bg-surface text-brand-700 shadow-[0_1px_2px_rgba(0,0,0,.12)]') : onDark ? 'text-white/45 hover:text-white' : 'text-faint hover:text-ink'
+            }`}
+          >
+            <Icon className="h-3.5 w-3.5" />
+          </button>
+        );
+      })}
+    </div>
   );
 }

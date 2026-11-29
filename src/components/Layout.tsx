@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';
 import { can, ROLE_LABEL, type Permission } from '../lib/types';
 import { IS_DEMO } from '../lib/mode';
 import { LogoMark } from './Logo';
+import { ThemeSwitch } from './ui';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; perm: Permission };
 const GROUPS: { label: string; items: NavItem[] }[] = [
@@ -116,8 +117,14 @@ function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boole
       </nav>
 
       <div className={`relative shrink-0 border-t border-white/10 ${collapsed ? 'px-3 py-3' : 'p-3'}`}>
+        {!collapsed && (
+          <div className={`mb-3 flex items-center justify-between px-1 ${mobile ? '' : 'lg:hidden'}`}>
+            <span className="text-[10px] font-semibold tracking-[0.14em] text-white/45">Theme</span>
+            <ThemeSwitch onDark />
+          </div>
+        )}
         <div className={`flex items-center rounded-xl ${collapsed ? 'flex-col gap-2' : 'gap-3 bg-white/[0.06] p-2.5'}`}>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-leaf-500 text-[11px] font-bold text-brand-900" title={collapsed ? `${user.name}, ${ROLE_LABEL[user.role]}` : undefined}>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-leaf-500 text-[11px] font-bold text-[#063f20]" title={collapsed ? `${user.name}, ${ROLE_LABEL[user.role]}` : undefined}>
             {initials(user.name)}
           </span>
           {!collapsed && (
@@ -165,10 +172,11 @@ function TopBar() {
       </p>
       <div className="flex items-center gap-5">
         {IS_DEMO && <span className="rounded-full border border-leaf-300 bg-leaf-50 px-3 py-1 text-[10px] font-semibold tracking-[0.12em] text-leaf-700">Demo data</span>}
+        <ThemeSwitch />
         <span className="text-[11px] font-semibold tracking-[0.12em] text-muted">{new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
         <span className="h-6 w-px bg-line" />
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-800 text-[11px] font-bold text-white ring-2 ring-leaf-500/40">{initials(user.name)}</span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#06462a] text-[11px] font-bold text-white ring-2 ring-leaf-500/40">{initials(user.name)}</span>
           <div className="leading-tight">
             <p className="text-[12px] font-semibold tracking-[0.04em] text-ink">{user.name}</p>
             <p className="text-[10px] font-medium tracking-[0.1em] text-muted">{ROLE_LABEL[user.role]}</p>

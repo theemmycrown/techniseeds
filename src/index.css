@@ -33,6 +33,40 @@
 }
 
 html, body, #root { height: 100%; }
+:root { color-scheme: light; }
+
+@media screen {
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --color-canvas: #0a120d;
+    --color-surface: #101b14;
+    --color-ink: #e4ece6;
+    --color-ink-2: #c0ccc4;
+    --color-muted: #8a998f;
+    --color-faint: #5d6c62;
+    --color-line: #22322a;
+    --color-line-2: #19271f;
+
+    --color-brand-50: #12301f;
+    --color-brand-100: #17402a;
+    --color-brand-200: #1f5a39;
+    --color-brand-700: #4cc27f;
+    --color-brand-800: #7fd6a2;
+    --color-brand-900: #e1f2e6;
+    --color-leaf-50: #1b2a12;
+    --color-leaf-100: #22361a;
+    --color-leaf-700: #b9d978;
+
+    --color-red-50: #3a1714;
+    --color-red-200: #5c241f;
+    --color-red-700: #ff8f80;
+    --color-red-800: #ffb4a9;
+    --color-amber-50: #36270b;
+    --color-amber-800: #f3c46a;
+  }
+  html[data-theme="dark"] .panel-shadow { box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 12px 32px -16px rgba(0,0,0,.6); }
+}
+html { transition: background-color .2s ease; }
 body {
   @apply bg-canvas text-ink antialiased;
   font-size: 13.5px;

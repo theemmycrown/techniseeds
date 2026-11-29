@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { AlertTriangle, ChevronLeft, ChevronRight, TrendingDown, TrendingUp } from 'lucide-react';
 import { stockLevels, useDb } from '../lib/store';
+import { useTheme } from '../lib/theme';
 import { useUser } from '../lib/auth';
 import { can } from '../lib/types';
 import { addMonths, currentMonth, fmtDate, fmtMonth, monthKey } from '../lib/dates';
@@ -57,8 +58,10 @@ function Sparkline({ values, labels, onSelect }: { values: number[]; labels: str
   );
 }
 
-const PALETTE = ['#06462a', '#00873f', '#95c23d', '#3fae6e', '#c9df8f'];
-const OTHER = '#d5ddd6';
+const PALETTES = {
+  light: { slices: ['#06462a', '#00873f', '#95c23d', '#3fae6e', '#c9df8f'], other: '#d5ddd6' },
+  dark: { slices: ['#1f8a4c', '#5fd08f', '#95c23d', '#2f6b47', '#d2e89c'], other: '#33433a' },
+};
 
 type Slice = { name: string; names: string[]; value: number; color: string };
 
@@ -107,6 +110,7 @@ export default function Dashboard() {
   const user = useUser();
   const [month, setMonth] = useState(currentMonth());
   const [hover, setHover] = useState<number | null>(null);
+  const { dark } = useTheme();
 
   const data = useMemo(() => {
     const active = db.expenses.filter((e) => e.status === 'active');
@@ -142,11 +146,12 @@ export default function Dashboard() {
   const change = pctChange(data.total, data.prev);
   const top = data.byCategory[0];
   const slices = useMemo(() => {
-    const head = data.byCategory.slice(0, 5).map((c, i) => ({ name: c.name, names: [c.name], value: c.total, color: PALETTE[i] }));
+    const pal = PALETTES[dark ? 'dark' : 'light'];
+    const head = data.byCategory.slice(0, 5).map((c, i) => ({ name: c.name, names: [c.name], value: c.total, color: pal.slices[i] }));
     const rest = data.byCategory.slice(5);
-    if (rest.length) head.push({ name: `Other (${rest.length})`, names: rest.map((r) => r.name), value: rest.reduce((t, r) => t + r.total, 0), color: OTHER });
+    if (rest.length) head.push({ name: `Other (${rest.length})`, names: rest.map((r) => r.name), value: rest.reduce((t, r) => t + r.total, 0), color: pal.other });
     return head;
-  }, [data.byCategory]);
+  }, [data.byCategory, dark]);
 
   return (
     <>
