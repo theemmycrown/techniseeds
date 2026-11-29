@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { AlertTriangle, ChevronLeft, ChevronRight, TrendingDown, TrendingUp } from 'lucide-react';
 import { stockLevels, useDb } from '../lib/store';
 import { useUser } from '../lib/auth';
@@ -27,7 +27,7 @@ export function MonthPicker({ value, onChange }: { value: string; onChange: (m: 
   );
 }
 
-function Sparkline({ values, labels }: { values: number[]; labels: string[] }) {
+function Sparkline({ values, labels, onSelect }: { values: number[]; labels: string[]; onSelect: (i: number) => void }) {
   if (values.length < 2) return null;
   const w = 600, h = 70, max = Math.max(...values) * 1.05, min = Math.min(...values) * 0.9;
   const pts = values.map((v, i) => [(i / (values.length - 1)) * w, h - ((v - min) / (max - min || 1)) * h] as const);
@@ -46,18 +46,58 @@ function Sparkline({ values, labels }: { values: number[]; labels: string[] }) {
       <path d={d} fill="none" stroke="#95c23d" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       <circle cx={lx} cy={ly} r="5" fill="#fff" stroke="#95c23d" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
     </svg>
-    <div className="mt-2 flex justify-between text-[9.5px] font-bold tracking-[0.14em] text-white/45">{labels.map((l, i) => <span key={i}>{l}</span>)}</div>
+    <div className="mt-2 flex justify-between text-[9.5px] font-bold tracking-[0.14em]">
+      {labels.map((l, i) => (
+        <button key={i} onClick={() => onSelect(i)} title={i === labels.length - 1 ? 'Selected month' : 'Show this month'} className={`-mx-1.5 rounded px-1.5 py-0.5 transition-colors ${i === labels.length - 1 ? 'text-leaf-300' : 'text-white/45 hover:bg-white/10 hover:text-white'}`}>
+          {l}
+        </button>
+      ))}
+    </div>
     </>
   );
 }
 
-function ChartTooltip({ active, payload }: { active?: boolean; payload?: { payload: { month: string; total: number } }[] }) {
-  if (!active || !payload?.length) return null;
-  const p = payload[0].payload;
+const PALETTE = ['#06462a', '#00873f', '#95c23d', '#3fae6e', '#c9df8f'];
+const OTHER = '#d5ddd6';
+
+type Slice = { name: string; names: string[]; value: number; color: string };
+
+function CategoryDonut({ slices, total, month, active, onHover }: { slices: Slice[]; total: number; month: string; active: number | null; onHover: (i: number | null) => void }) {
+  const a = active !== null ? slices[active] : null;
   return (
-    <div className="rounded-lg bg-ink px-3 py-2 text-white shadow-lg">
-      <p className="text-xs text-white/65">{fmtMonth(p.month)}</p>
-      <p className="num text-sm font-semibold">{fmtNaira(p.total)}</p>
+    <div className="relative mx-auto aspect-square w-full max-w-[300px]">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            key={month}
+            data={slices}
+            dataKey="value"
+            nameKey="name"
+            innerRadius="68%"
+            outerRadius="94%"
+            paddingAngle={1.5}
+            cornerRadius={5}
+            startAngle={90}
+            endAngle={-270}
+            stroke="none"
+            isAnimationActive
+            animationBegin={80}
+            animationDuration={950}
+            animationEasing="ease-out"
+            onMouseEnter={(_, i) => onHover(i)}
+            onMouseLeave={() => onHover(null)}
+          >
+            {slices.map((sl, i) => (
+              <Cell key={sl.name} fill={sl.color} opacity={active === null || active === i ? 1 : 0.35} style={{ transition: 'opacity .2s', cursor: 'pointer', outline: 'none' }} />
+            ))}
+          </Pie>
+        </PieChart>
+      </ResponsiveContainer>
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-10 text-center">
+        <p className="text-[9.5px] font-bold tracking-[0.16em] text-muted">{a ? a.name : 'Total spent'}</p>
+        <p className="num mt-1.5 text-[22px] font-extrabold leading-none text-brand-900">{fmtNairaCompact(a ? a.value : total)}</p>
+        <p className="mt-1.5 text-[10.5px] font-semibold tracking-[0.08em] text-muted">{a ? `${((a.value / (total || 1)) * 100).toFixed(1)}% of the month` : fmtMonth(month)}</p>
+      </div>
     </div>
   );
 }
@@ -66,6 +106,7 @@ export default function Dashboard() {
   const db = useDb();
   const user = useUser();
   const [month, setMonth] = useState(currentMonth());
+  const [hover, setHover] = useState<number | null>(null);
 
   const data = useMemo(() => {
     const active = db.expenses.filter((e) => e.status === 'active');
@@ -100,7 +141,12 @@ export default function Dashboard() {
 
   const change = pctChange(data.total, data.prev);
   const top = data.byCategory[0];
-  const maxCat = top?.total ?? 1;
+  const slices = useMemo(() => {
+    const head = data.byCategory.slice(0, 5).map((c, i) => ({ name: c.name, names: [c.name], value: c.total, color: PALETTE[i] }));
+    const rest = data.byCategory.slice(5);
+    if (rest.length) head.push({ name: `Other (${rest.length})`, names: rest.map((r) => r.name), value: rest.reduce((t, r) => t + r.total, 0), color: OTHER });
+    return head;
+  }, [data.byCategory]);
 
   return (
     <>
@@ -132,7 +178,7 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="relative">
-            <Sparkline values={data.trend.map((t) => t.total)} labels={data.trend.map((t) => t.label)} />
+            <Sparkline values={data.trend.map((t) => t.total)} labels={data.trend.map((t) => t.label)} onSelect={(i) => setMonth(data.trend[i].month)} />
           </div>
         </section>
         <Panel className="grid grid-cols-2">
@@ -150,56 +196,39 @@ export default function Dashboard() {
         </Panel>
       </div>
 
-      <div className="mb-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-        <Panel className="flex flex-col">
-          <PanelHeader title="Spending by month" description="Select a month to update the dashboard" />
-          <div className="h-[300px] min-h-[300px] flex-1 basis-auto px-3 pb-3 pt-5">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={data.trend}
-                margin={{ left: 4, right: 12, top: 4 }}
-                onClick={(s) => {
-                  const m = data.trend[Number(s?.activeTooltipIndex)]?.month;
-                  if (m) setMonth(m);
-                }}
-              >
-                <CartesianGrid vertical={false} stroke="#eef1ed" />
-                <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: '#e2e7e2' }} tick={{ fill: '#66736b', fontSize: 12 }} dy={4} />
-                <YAxis tickFormatter={fmtNairaCompact} tickLine={false} axisLine={false} tick={{ fill: '#98a39c', fontSize: 12 }} width={56} />
-                <Tooltip content={<ChartTooltip />} cursor={{ fill: '#f5f7f4' }} />
-                <Bar dataKey="total" radius={[5, 5, 0, 0]} maxBarSize={44} className="cursor-pointer">
-                  {data.trend.map((t) => (
-                    <Cell key={t.month} fill={t.month === month ? '#00873f' : '#cfe3bf'} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Panel>
-
-        <Panel>
-          <PanelHeader title="Where it went" description="By category. Select one to see its payments." />
-          {data.byCategory.length === 0 ? (
-            <Empty title="No spending this month">Expenses recorded for {fmtMonth(month)} will appear here.</Empty>
-          ) : (
-            <ul className="py-2">
-              {data.byCategory.map((c) => (
-                <li key={c.name}>
-                  <Link to={`/expenses?month=${month}&category=${encodeURIComponent(c.name)}`} className="group block px-5 py-2 transition-colors hover:bg-canvas">
-                    <div className="flex items-baseline justify-between gap-3 text-sm">
-                      <span className="truncate text-ink-2 group-hover:text-ink">{c.name}</span>
-                      <span className="num shrink-0 font-medium text-ink">{fmtNaira(c.total)}</span>
-                    </div>
-                    <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line-2">
-                      <div className="h-full rounded-full bg-brand-600" style={{ width: `${Math.max(1.5, (c.total / maxCat) * 100)}%` }} />
-                    </div>
-                  </Link>
-                </li>
-              ))}
+      <Panel className="mb-6">
+        <PanelHeader title="Where the money went" description={`Share of ${fmtMonth(month)} spending by category. Select one to see its payments.`} />
+        {data.byCategory.length === 0 ? (
+          <Empty title="No spending this month">Expenses recorded for {fmtMonth(month)} will appear here.</Empty>
+        ) : (
+          <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-6 p-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-10">
+            <CategoryDonut slices={slices} total={data.total} month={month} active={hover} onHover={setHover} />
+            <ul className="divide-y divide-line-2">
+              {data.byCategory.map((c) => {
+                const si = slices.findIndex((x) => x.name === c.name);
+                const color = slices[si >= 0 ? si : slices.length - 1].color;
+                const pct = (c.total / (data.total || 1)) * 100;
+                const lit = hover !== null && slices[hover]?.names.includes(c.name);
+                return (
+                  <li key={c.name}>
+                    <Link
+                      to={`/expenses?month=${month}&category=${encodeURIComponent(c.name)}`}
+                      onMouseEnter={() => setHover(si >= 0 ? si : slices.length - 1)}
+                      onMouseLeave={() => setHover(null)}
+                      className={`grid grid-cols-[12px_minmax(0,1fr)_auto_52px] items-center gap-3 rounded-lg px-2 py-2.5 transition-colors ${lit ? 'bg-brand-50/70' : 'hover:bg-brand-50/50'}`}
+                    >
+                      <span className="h-3 w-3 rounded-[4px]" style={{ background: color }} />
+                      <span className="truncate text-[12px] font-semibold tracking-[0.06em] text-ink-2">{c.name}</span>
+                      <span className="num text-[12.5px] font-bold text-ink">{fmtNaira(c.total)}</span>
+                      <span className="num text-right text-[11px] font-semibold text-muted">{pct < 1 ? '<1' : pct.toFixed(0)}%</span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
-          )}
-        </Panel>
-      </div>
+          </div>
+        )}
+      </Panel>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
         <Panel>
