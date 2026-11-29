@@ -46,8 +46,10 @@ export function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
 }
 
-function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boolean; onToggle?: () => void; onNavigate?: () => void; mobile?: boolean }) {
+function Sidebar({ collapsed, onNavigate, mobile }: { collapsed: boolean; onNavigate?: () => void; mobile?: boolean }) {
   const { user, signOut } = useAuth();
+  const [tip, setTip] = useState<{ label: string; y: number } | null>(null);
+  useEffect(() => setTip(null), [collapsed]);
   if (!user) return null;
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => can(user, i.perm)) })).filter((g) => g.items.length);
 
@@ -75,7 +77,7 @@ function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boole
       </div>
       <div className="relative mx-4 border-t border-white/10" />
 
-      <nav className={`relative flex-1 pb-4 pt-5 ${collapsed ? 'overflow-visible px-3' : 'overflow-y-auto px-3'}`} aria-label="Main">
+      <nav className="relative min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-5" aria-label="Main" onScroll={() => setTip(null)}>
         {groups.map((g, gi) => (
           <div key={g.label} className={gi ? 'mt-6' : ''}>
             {collapsed ? (
@@ -85,7 +87,14 @@ function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boole
             )}
             <ul className="space-y-1">
               {g.items.map(({ to, label, icon: Icon }) => (
-                <li key={to} className="group relative">
+                <li
+                  key={to}
+                  className="group relative"
+                  onMouseEnter={(e) => collapsed && setTip({ label, y: e.currentTarget.getBoundingClientRect().top + 20 })}
+                  onMouseLeave={() => setTip(null)}
+                  onFocus={(e) => collapsed && setTip({ label, y: e.currentTarget.getBoundingClientRect().top + 20 })}
+                  onBlur={() => setTip(null)}
+                >
                   <NavLink
                     to={to}
                     onClick={onNavigate}
@@ -104,17 +113,17 @@ function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boole
                       </>
                     )}
                   </NavLink>
-                  {collapsed && (
-                    <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-4 -translate-y-1/2 whitespace-nowrap rounded-md bg-ink px-3 py-2 text-[11px] font-semibold tracking-[0.08em] text-white opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                      {label}
-                    </span>
-                  )}
                 </li>
               ))}
             </ul>
           </div>
         ))}
       </nav>
+      {collapsed && tip && (
+        <span style={{ top: tip.y }} className="pointer-events-none fixed left-[88px] z-50 -translate-y-1/2 whitespace-nowrap rounded-md bg-[#0f1c15] px-3 py-2 text-[11px] font-semibold tracking-[0.08em] text-white shadow-xl ring-1 ring-white/10">
+          {tip.label}
+        </span>
+      )}
 
       <div className={`relative shrink-0 border-t border-white/10 ${collapsed ? 'px-3 py-3' : 'p-3'}`}>
         {!collapsed && (
@@ -137,17 +146,6 @@ function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boole
             <LogOut className="h-4 w-4" />
           </button>
         </div>
-        {!mobile && onToggle && (
-          <button
-            onClick={onToggle}
-            title={collapsed ? 'Expand menu ( [ )' : 'Collapse menu ( [ )'}
-            aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
-            className={`mt-2 flex h-9 w-full items-center rounded-lg text-[11px] font-semibold tracking-[0.1em] text-white/45 hover:bg-white/[0.06] hover:text-white ${collapsed ? 'justify-center' : 'gap-2.5 px-3'}`}
-          >
-            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-            {!collapsed && 'Collapse menu'}
-          </button>
-        )}
       </div>
     </div>
   );
@@ -158,18 +156,29 @@ function section(pathname: string) {
   return { group: '', label: '' };
 }
 
-function TopBar() {
+function TopBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const { group, label } = section(pathname);
   if (!user) return null;
   return (
     <header className="no-print sticky top-0 z-20 hidden h-[72px] items-center justify-between border-b border-line bg-surface/85 px-10 backdrop-blur-md lg:flex">
+      <div className="flex items-center gap-4">
+      <button
+        onClick={onToggle}
+        title={collapsed ? 'Expand menu  [' : 'Collapse menu  ['}
+        aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
+        aria-expanded={!collapsed}
+        className="-ml-3 flex h-9 w-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-line-2 hover:text-ink"
+      >
+        {collapsed ? <PanelLeftOpen className="h-[18px] w-[18px]" /> : <PanelLeftClose className="h-[18px] w-[18px]" />}
+      </button>
       <p className="text-[11px] font-semibold tracking-[0.14em] text-faint">
         {group}
         <span className="mx-2.5 text-line">/</span>
         <span className="text-ink">{label}</span>
       </p>
+      </div>
       <div className="flex items-center gap-5">
         {IS_DEMO && <span className="rounded-full border border-leaf-300 bg-leaf-50 px-3 py-1 text-[10px] font-semibold tracking-[0.12em] text-leaf-700">Demo data</span>}
         <ThemeSwitch />
@@ -218,7 +227,7 @@ export default function Layout() {
   return (
     <div className="min-h-full">
       <aside className={`no-print fixed inset-y-0 left-0 z-30 hidden transition-[width] duration-200 ease-out lg:block ${collapsed ? 'w-[76px]' : 'w-[260px]'}`}>
-        <Sidebar collapsed={collapsed} onToggle={toggle} />
+        <Sidebar collapsed={collapsed} />
       </aside>
 
       {drawer && (
@@ -241,7 +250,7 @@ export default function Layout() {
           <span className="rounded-full bg-white p-0.5"><LogoMark className="h-7 w-7" withWordmark={false} /></span>
           <span className="font-logo text-lg font-bold normal-case"><span className="text-white">tecni</span><span className="text-leaf-500">seeds</span></span>
         </header>
-        <TopBar />
+        <TopBar collapsed={collapsed} onToggle={toggle} />
         <main className="mx-auto w-full min-w-0 max-w-[1320px] flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
           <Outlet />
         </main>
